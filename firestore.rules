@@ -1,0 +1,61 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Global Safety Net (Default Deny)
+    // ===============================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ===============================================================
+    // Reusable Hardened Helpers
+    // ===============================================================
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPortfolioStat(data) {
+      return data.keys().hasAll(['count', 'updatedAt'])
+        && data.keys().hasOnly(['count', 'updatedAt'])
+        && data.count is int
+        && data.count >= 1
+        && data.count <= 10000000
+        && data.updatedAt == request.time;
+    }
+
+    // ===============================================================
+    // Collection: /portfolioStats/{statId}
+    // Public read & strictly bounded +1 appreciation counter
+    // ===============================================================
+    match /portfolioStats/{statId} {
+      allow get: if isValidId(statId) && statId == 'appreciation';
+      allow list: if false;
+
+      allow create: if isValidId(statId)
+        && statId == 'appreciation'
+        && isValidPortfolioStat(incoming())
+        && incoming().count == 25;
+
+      allow update: if isValidId(statId)
+        && statId == 'appreciation'
+        && isValidPortfolioStat(incoming())
+        && (
+          // Action: Increment appreciation counter by exactly 1
+          incoming().diff(existing()).affectedKeys().hasOnly(['count', 'updatedAt'])
+          && incoming().count == existing().count + 1
+        );
+
+      allow delete: if false;
+    }
+  }
+}

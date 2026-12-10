@@ -1,0 +1,29 @@
+{
+  "entities": {
+    "PortfolioStat": {
+      "title": "PortfolioStat",
+      "description": "Global public engagement counter document for the portfolio (such as total visitor appreciations).",
+      "type": "object",
+      "properties": {
+        "count": {
+          "type": "integer",
+          "description": "Monotonically increasing total appreciation count across all portfolio visitors."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the most recent appreciation increment."
+        }
+      },
+      "required": ["count", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/portfolioStats/{statId}": {
+      "schema": {
+        "$ref": "#/entities/PortfolioStat"
+      },
+      "description": "Single-document public portfolio metrics collection storing the global appreciation counter at /portfolioStats/appreciation."
+    }
+  }
+}
